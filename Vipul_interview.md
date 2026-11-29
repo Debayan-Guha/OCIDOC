@@ -173,6 +173,67 @@
 | **When Both Are Used Together** | **Union of Rules:** If a VNIC is inside a subnet with a **Security List** *and* also has an **NSG** attached, OCI applies the **combined union** of both—traffic is allowed if **either** the Security List **or** the NSG permits it. | **Union of Rules:** Evaluated alongside the subnet's Security List (Oracle recommends keeping Security Lists minimal and using NSGs for fine-grained app rules). |
 
 
+## 8. Types of Storage in Oracle Cloud Infrastructure (OCI)
+
+### 1. Quick Overview (The 5 Storage Types)
+
+| Storage Type | What It Is (Simple Analogy) | How It Connects / Works | Best Use Case |
+| :--- | :--- | :--- | :--- |
+| **1. Boot Volume** | The **C: drive / root (`/`) OS disk** of a Compute instance. | Created automatically when launching a VM; attached 1-to-1 to a single instance. | Storing the **Operating System** and boot files (`46.6 GB` default for Linux). |
+| **2. Block Volume** | An **external detachable hard drive** (SAN) for VMs. | Attached over the network (Paravirtualized or iSCSI) to one or multiple VMs; tunable **VPUs/GB**. | Application data, **databases (MySQL/Oracle DB)**, logs, and persistent VM storage (`50 GB` to `32 TB`). |
+| **3. File Storage (FSS)** | A **shared network folder (NAS / NFS)** that many VMs access together. | Mounted simultaneously across thousands of Compute instances using **NFSv3** protocol via a **Mount Target**. | Shared application files, content management, media processing, or lift-and-shift enterprise apps needing shared directories. |
+| **4. Object Storage** | Unlimited **cloud bucket storage** (like AWS S3) for unstructured files. | Accessed via **REST APIs, OCI CLI, SDKs, or Console** (not mounted as a hard drive); organized into **Buckets**. | Backups, database dumps, logs, images/videos, static website assets, and **Terraform remote state** files. |
+
+
+### 2. Object Storage Tiers (Important Follow-Up Detail!)
+* **Standard Tier:** Hot data accessed frequently with instant retrieval.
+* **Infrequent Access Tier:** Warm data accessed rarely (minimum 31-day retention), lower storage cost with a small retrieval fee.
+* **Archive Storage (Cold):** Cold compliance/historical backups (minimum 90-day retention), lowest storage cost, takes up to **1 hour to restore** before downloading.
+
+
+
+## 9. Backup policy in block volume
+
+### 1. By Data Capture Method (Full vs. Incremental)
+
+| Backup Type | How It Works | Key Advantage |
+| :--- | :--- | :--- |
+| **1. Full Backup** | Copies **all occupied data blocks** on the entire Block Volume at that point in time into OCI Object Storage. | Completely standalone recovery point (the **very first backup** of any Block Volume is always a Full Backup). |
+| **2. Incremental Backup** | Copies **only the data blocks that changed** since the previous backup (whether the last backup was Full or Incremental). | **Faster backup completion and lower storage cost**, while still letting you restore the complete volume from any single point-in-time snapshot. |
+
+
+### 2. By Creation Method (Manual vs. Scheduled Backup Policies)
+
+1. **Manual (On-Demand) Backup:**
+   * Triggered manually by an OCI Admin before high-risk changes (e.g., before resizing a Block Volume, applying OS/app patches, or detaching disks).
+   * Retained indefinitely until manually deleted.
+
+2. **Scheduled Policy-Based Backup (Automated):**
+   * Uses **Oracle-Defined Backup Policies** (or Custom Policies) attached to a Block Volume to automate backups and retention:
+     * **Bronze Policy:** Monthly incremental backups (1st of every month), retained for **12 months**.
+     * **Silver Policy:** Weekly incremental backups (every Sunday) + Monthly incremental backups, retained for **4 weeks / 12 months**.
+     * **Gold Policy:** Daily incremental backups (retained for **7 days**) + Weekly incremental backups (retained for **4 weeks**) + Monthly incremental backups (retained for **12 months**) + Yearly full backups (retained for **5 years**).
+
+### 3. Bonus Interview Details (Great to Mention!)
+* **Where Backups Are Stored:** OCI stores all Block Volume backups automatically inside **OCI Object Storage** in the background (with high durability and encryption).
+* **Cross-Region Copy:** You can copy any Block Volume backup to **another OCI Region** for Disaster Recovery (DR).
+* **Volume Groups:** Lets you take **crash-consistent backups across multiple Block Volumes simultaneously** (e.g., for an app using separate `/data` and `/logs` volumes).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
