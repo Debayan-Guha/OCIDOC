@@ -425,6 +425,56 @@
 
 
 
+## 16. Why Oracle Recommends Separate Boot Volume & Block Volume (Instead of Putting Everything on Boot Volume)
+
+### 1. Data Survival During VM Termination or OS Rebuilds
+* **Separate Block Volume:** If a Compute instance gets corrupted, needs an OS upgrade, or is accidentally terminated, your **Block Volume automatically stays intact**—you simply detach it and attach it to a brand-new VM in seconds with zero data loss.
+* **Everything on Boot Volume:** If the OS crashes beyond repair or someone checks *"Delete Boot Volume"* during termination, **both your OS and all your application/database data are wiped together**.
+
+### 2. Zero-Downtime Resizing & Maintenance
+* **Separate Block Volume:** You can attach, detach, move, or resize (`GB`) a data Block Volume **online while the VM is running (zero downtime)**—without rebooting the OS.
+* **Boot Volume:** Increasing the Boot Volume size requires **stopping/rebooting the Compute instance** and extending root partitions (`oci-growfs`), causing unnecessary application downtime.
+
+### 3. Prevents OS Crash When Application Logs/Data Fill Up the Disk
+* **Separate Block Volume:** If an application suddenly generates massive logs or uploads and fills `/data` to `100%`, **the OS root partition (`/`) still has free space**, so SSH continues working and the server stays alive for troubleshooting.
+* **Everything on Boot Volume:** If application data fills `/` to `100%`, **the entire Linux OS locks up**, services crash, and SSH sessions can fail.
+
+### 4. Independent Performance Tuning (VPUs/GB) & Cost Control
+* **Separate Block Volume:** Databases and heavy apps need high disk speed (**`20` or `30+ VPUs/GB`**), while the OS itself runs fine on standard **Balanced (`10 VPUs/GB`)**. Separating them lets you pay for high IOPS **only** on the data disk—and tune VPUs online anytime.
+* **Everything on Boot Volume:** You are forced to pay for higher VPUs across the entire OS + data disk combined.
+
+### 5. Faster, Cleaner Backups & Disaster Recovery
+* **Separate Block Volume:** You can apply an aggressive **Gold Backup Policy** (or Cross-Region Replication) strictly to your changing business data on the Block Volume, while backing up the static OS Boot Volume far less frequently—saving backup storage cost and speeding up restores.
+
+
+##  17. IAM Processes Followed in My Current Company (OCI Admin) & What I Have Done in It
+
+
+### 1. My Role & Boundary (Clear Framing)
+* In our six-member team, **Senior Engineers and the Team Lead** own tenancy-level IAM administration (writing root/compartment policies, creating privileged groups, and approving access requests).
+* **My contribution** is working strictly within our least-privilege access boundaries, executing approved routine IAM operational tasks, and running periodic IAM audit checks.
+
+### 2. Core IAM Processes & My Hands-On Contribution in Each
+
+1. **Least-Privilege & Compartment Isolation Process:**
+   * **Company Process:** Nobody uses the root Tenancy Administrator account for daily operations; all access is controlled via **IAM Groups** and **Compartment-scoped Policies** (`Dev`, `Prod`, `Network`).
+   * **What I Have Done:** Operated strictly within my scoped junior admin permissions, verified compartment boundaries before provisioning or modifying resources, and escalated any cross-compartment or policy-level requirements to senior engineers.
+
+2. **Approval-Driven Onboarding, Offboarding & Access Modification Process:**
+   * **Company Process:** Every new user request, group assignment, or permission change requires formal **Team Lead / Senior Engineer approval** before execution, and access is revoked immediately upon role change or exit.
+   * **What I Have Done:** Assisted with approved routine user onboarding/offboarding steps—verifying user group memberships, checking compartment visibility, and confirming stale API keys or console access are disabled when someone leaves or moves teams.
+
+3. **Credential, MFA & SSH Key Hygiene Process:**
+   * **Company Process:** **Multi-Factor Authentication (MFA)** is mandatory for OCI Console logins, team members must use individual SSH key pairs (never shared `.pem` files), and credentials must never be hardcoded in scripts or VMs.
+   * **What I Have Done:** Maintained MFA on my own and assisted users with MFA setup checks, generated/rotated individual SSH key pairs for Compute instances when keys were lost or updated, and used **OCI Cloud Shell** (pre-authenticated) instead of storing local API keys.
+
+4. **Periodic IAM & Access Review Audit Process:**
+   * **Company Process:** Regular access reviews are conducted to catch inactive IAM users, ungrouped accounts, or outdated API keys.
+   * **What I Have Done:** Ran **OCI CLI + Bash** scripts inside **OCI Cloud Shell** to export IAM user lists, group memberships, MFA status, and API key creation timestamps into `.csv` reports (uploaded to **OCI Object Storage**) for senior engineer review.
+
+
+
+
 
 
 
