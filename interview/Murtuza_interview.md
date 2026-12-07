@@ -218,5 +218,72 @@
 * **Automatic Upload to OCI Object Storage:** Every script in **OCI Cloud Shell** (`OCI CLI + jq / Bash`) automatically uploads its generated `.csv` report or execution log to a central **OCI Object Storage** bucket (`oci os object put`) for team access, historical tracking, and auditing.
 
 
+## 8. Troubleshooting Scenarios OCI Networking
+
+### Scenario 1: Cannot SSH to a Public Compute Instance (`Connection Timed Out`)
+
+* **How to Identify:**
+  * Running `ssh -i key.pem opc@<Public_IP>` hangs and fails with `Connection timed out` (not `Permission denied`), while OCI Console confirms the instance state is green (`RUNNING`).
+
+* **How to Solve (Step-by-Step Top-Down Network Check):**
+  1. **Verify Public IP Assignment:** Check the instance's **Attached VNICs** tab to confirm a **Public IP** is actually assigned (if missing, edit the VNIC's IPv4 address and assign an Ephemeral Public IP).
+  2. **Check Subnet Type & Internet Gateway (IGW):** Verify the VM is in a **Public Subnet** and the VCN has an active **Internet Gateway** attached.
+  3. **Verify Route Table:** Open the subnet's **Route Table** and confirm there is a route rule sending `0.0.0.0/0` -> Target: **Internet Gateway**.
+  4. **Check Security List / NSG Rules:** Confirm **Ingress** allows **TCP Port `22`** from your source IP (or `0.0.0.0/0` in lab) — and if using **Stateless** rules, verify **Egress** also allows return traffic on ephemeral ports (`1024–65535`).
+  5. **Run OCI Network Path Analyzer & OS Check:** Run **OCI Network Path Analyzer** (Source: Internet IP -> Destination: VM IP, TCP `22`) to confirm `REACHABLE`; if OCI shows reachable, check Linux `firewalld` or `sshd` service via **Instance Console Connection**.
+
+
+### Scenario 2: Private Subnet VM Cannot Download OS Updates (`dnf` / `yum` / `curl` Fails)
+
+* **How to Identify:**
+  * You SSH into a private VM (via Jump Server), and running `sudo dnf update` or `curl https://google.com` hangs or fails with `Cannot download repomd.xml` / `Could not resolve host`.
+
+* **How to Solve (Step-by-Step Outbound Check):**
+  1. **Check NAT Gateway / Service Gateway:** Verify the VCN has a **NAT Gateway** (for general internet updates) or **Service Gateway** (for Oracle Linux YUM repositories inside OCI) created and **Unblocked** (traffic not paused).
+  2. **Verify Private Subnet Route Table:** Open the private subnet's **Route Table** and confirm a rule exists sending `0.0.0.0/0` -> Target: **NAT Gateway** (or `All <Region> Services In Oracle Services Network` -> Target: **Service Gateway**).
+  3. **Check Security List / NSG Egress Rules:** Confirm the subnet's **Security List / NSG** allows **Outbound (Egress)** traffic on **TCP Port `80` and `443`** to `0.0.0.0/0` (and **UDP/TCP Port `53`** if using a custom DNS resolver).
+  4. **Verify DNS Resolution Inside VM:** Run `nslookup oracle.com` or check `/etc/resolv.conf` inside the VM to ensure VCN DNS Resolver is working, then re-test `sudo dnf check-update`.
+
+
+### Scenario 3: Hub-and-Spoke Connectivity Failure (Jump Server Cannot Reach Private Spoke VM)
+
+* **How to Identify:**
+  * You can SSH into the **Hub Jump Server**, but `ping <Spoke_Private_IP>` or `ssh opc@<Spoke_Private_IP>` from the Hub times out, even though both VMs are `RUNNING`.
+
+* **How to Solve (Step-by-Step Cross-VCN Check):**
+  1. **Check for Overlapping CIDRs:** Verify that the **Hub VCN CIDR** (e.g., `10.0.0.0/16`) and **Spoke VCN CIDR** (e.g., `10.1.0.0/16`) do **not** overlap (overlapping CIDRs break DRG routing).
+  2. **Verify DRG Attachments & DRG Route Tables:** Go to **Networking -> DRG -> VCN Attachments** and confirm both Hub VCN and Spoke VCN are `ATTACHED` and importing/exporting routes cleanly in their **DRG Route Tables**.
+  3. **Check Subnet Route Tables on BOTH Sides (Symmetric Routing):**
+     * **Hub Subnet Route Table:** Must route `Spoke CIDR (10.1.0.0/16)` -> Target: **DRG**.
+     * **Spoke Subnet Route Table:** Must route `Hub CIDR (10.0.0.0/16)` -> Target: **DRG** (missing return route is the #1 cause of timeouts).
+  4. **Check Security Lists / NSGs on Both Sides:**
+     * **Hub Security List:** Allows **Egress** on TCP `22` / ICMP to `Spoke CIDR`.
+     * **Spoke Security List:** Allows **Ingress** on TCP `22` (and ICMP for ping) from **Hub Subnet CIDR**.
+  5. **Validate with OCI Network Path Analyzer:** Run a path trace from **Hub Jump Server VNIC** to **Spoke VM VNIC** on Port `22` to pinpoint the exact missing route or blocked firewall rule.
+
+
+### Scenario 4: Load Balancer Backend Health Shows `CRITICAL` (502 / 503 Bad Gateway)
+
+* **How to Identify:**
+  * Users hit the Load Balancer URL and get **`502 Bad Gateway` / `503 Service Unavailable`**, and OCI Console -> **Load Balancer -> Backend Sets -> Health** shows backend VMs as **`CRITICAL` (Red)**.
+
+* **How to Solve (Step-by-Step Backend & Health Check Isolation):**
+  1. **Verify Backend App Service Is Running:** SSH into the backend VM and check `systemctl status <app_service>` and `ss -tulpn` to confirm the application is actually listening on the configured port (e.g., `8080`).
+  2. **Check Load Balancer Health Check Settings:** Open **Backend Set -> Health Check** and verify the **Protocol (`HTTP`/`TCP`)**, **Port (`8080`)**, **URL Path** (e.g., `/health` vs `/`), and **Expected Return Code (`200`)** match what the app actually returns (test locally on the VM with `curl -I http://localhost:8080/health`).
+  3. **Check Security Lists / NSGs Between LB and Backends:**
+     * **Load Balancer Subnet:** Must allow **Egress** on the backend/health-check port to the Backend Subnet CIDR/NSG.
+     * **Backend VM Subnet:** Must allow **Ingress** on the backend/health-check port from the Load Balancer Subnet CIDR/NSG.
+  4. **Check Linux OS Firewall (`firewalld`) Inside the VM:** Run `sudo firewall-cmd --list-all` on the backend VM—if the OS firewall is active and blocking port `8080`, add the port (`sudo firewall-cmd --add-port=8080/tcp --permanent && sudo firewall-cmd --reload`) and watch Load Balancer health turn **`OK` (Green)**.
+
+
+### Scenario 5: Asymmetric Routing / Return Traffic Dropped (`Stateless` Security Rule Issue)
+
+* **How to Identify:**
+  * A service port (like HTTP `80` or SSH `22`) is explicitly allowed in the **Ingress** Security List, **VCN Flow Logs** show `ACCEPT` on incoming packets, yet the connection still hangs and never completes.
+
+* **How to Solve:**
+  1. **Inspect Stateless Flag on Security List / NSG:** Open the Security List or NSG rules and check whether the **Stateless** checkbox was accidentally ticked on the Ingress rule.
+  2. **Fix Option A (Recommended — Make Rule Stateful):** Uncheck **Stateless** (make it **Stateful**) so OCI automatically tracks the connection and permits return response traffic without needing a separate Egress rule.
+  3. **Fix Option B (If Stateless Is Required):** Add an explicit **Stateless Egress rule** allowing outbound TCP traffic to the client CIDR on **ephemeral destination ports (`1024–65535`)** (and vice versa for outbound calls).
 
 
