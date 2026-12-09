@@ -52,6 +52,15 @@
 When automating custom backups across multiple OCI volumes, I first group dependent app disks into an **OCI Volume Group** for crash-consistency, and for independent volumes I use an **OCI CLI + Bash script** (authenticated via **Instance Principal**) that loops through target Volume OCIDs and triggers incremental backups. Because OCI backups run asynchronously, the script captures each **Backup OCID** and polls its lifecycle state until it reaches **`AVAILABLE`** (or triggers an **OCI Event**). To isolate failures, each volume runs inside its own error-handling block so one failed disk doesn't stop the batch—its Volume OCID and error details are logged to a **CSV report** and sent immediately via **OCI Notifications**. Finally, the script verifies end-to-end completion by matching the total target volume count against backups in the **`AVAILABLE`** state before uploading the CSV audit log to **Object Storage**. For make it scheduled we will use linux cron job.
 
 
+## 4. Beyond Manually Starting and Stopping Compute Instances via Scripts or Console, How Can You Implement Automated Lifecycle Management?
+
+### 1. OCI Resource Scheduler (Native Scheduled Start / Stop — Zero Code)
+* **What It Is:** OCI's built-in, serverless scheduling service that automatically starts and stops Compute instances on a defined calendar schedule (e.g., stopping Dev/Test VMs at `8:00 PM` on weekdays and starting them at `8:00 AM`).
+* **How It Works:**
+  1. Create a **Schedule** in **Governance & Administration -> Resource Scheduler**.
+  2. Target instances either by selecting specific **Compute Instance OCIDs** or dynamically using **Defined Tags** (e.g., `Schedule = BusinessHours`) or **Compartments**.
+  3. Set the recurrence rule (CRON expression or simple UI frequency) and grant the scheduler permissions via a **Dynamic Group + IAM Policy**.
+* **Key Benefit:** Completely native and maintenance-free—no external management VM or Linux `cron` server needed.
 
 
 
