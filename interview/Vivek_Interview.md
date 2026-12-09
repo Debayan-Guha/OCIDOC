@@ -46,3 +46,20 @@
 
 
 
+
+## 3. When executing custom automated backups for multiple OCI volumes beyond built-in policies, how do you orchestrate the execution, monitor status, isolate specific volume failures, and verify that the entire workload completes successfully?
+
+When automating custom backups across multiple OCI volumes, I first group dependent app disks into an **OCI Volume Group** for crash-consistency, and for independent volumes I use an **OCI CLI + Bash script** (authenticated via **Instance Principal**) that loops through target Volume OCIDs and triggers incremental backups. Because OCI backups run asynchronously, the script captures each **Backup OCID** and polls its lifecycle state until it reaches **`AVAILABLE`** (or triggers an **OCI Event**). To isolate failures, each volume runs inside its own error-handling block so one failed disk doesn't stop the batch—its Volume OCID and error details are logged to a **CSV report** and sent immediately via **OCI Notifications**. Finally, the script verifies end-to-end completion by matching the total target volume count against backups in the **`AVAILABLE`** state before uploading the CSV audit log to **Object Storage**. For make it scheduled we will use linux cron job.
+
+
+
+
+
+
+
+
+
+
+
+
+
