@@ -26,3 +26,23 @@
 | **`UnHealthyBackendServers`** | `oci_lbaas` | Count of backend VMs failing Load Balancer health checks. | `> 0` (Immediate alert — backend VM down/unhealthy) |
 | **`HttpResponses5xx`** | `oci_lbaas` | Server-side application errors (`500`, `502`, `503`, `504`). | Spike in `5xx` errors (backend app crash or timeout) |
 | **`VnicConntrackUtilPercent`** | `oci_vcn` | Connection tracking table usage on a VNIC. | `> 80%` (Packets start dropping if it hits `100%`) |
+
+
+## 2. Can You Configure Multiple Default Routes (`0.0.0.0/0`) Pointing to Different Gateways in the Same Route Table, and How Does OCI Handle Routing Conflicts?
+
+### 1. Direct Answer (No — Duplicate Destination CIDRs Are Blocked)
+* **No.** Within a single OCI VCN **Route Table**, every route rule must have a **unique Destination CIDR block**.
+* If you already have a default route (`0.0.0.0/0` -> **Internet Gateway**) and try to add a second `0.0.0.0/0` rule pointing to a **NAT Gateway** or **DRG** in the same Route Table, the OCI Console / API / Terraform will **reject the configuration with a validation error** (*duplicate destination CIDR*).
+* *(Note: OCI does **not** support ECMP/equal-cost load balancing across two different default routes inside a VCN Route Table.)*
+
+### 2. How OCI Handles Routing When Multiple Rules Exist (Longest Prefix Match)
+* Even though two rules cannot share the **exact same CIDR** (`0.0.0.0/0`), you *can* have overlapping CIDR ranges of **different subnet mask lengths** (e.g., `0.0.0.0/0` alongside `10.1.0.0/16` or `192.168.10.5/32`).
+* **Conflict Resolution Rule — Longest Prefix Match (Most Specific Route Wins):**
+  * When evaluating outbound traffic, OCI always selects the route rule with the **longest/most specific subnet mask** (highest `/prefix` number) regardless of the order the rules appear in the table:
+    1. **`192.168.10.5/32`** -> Target: **DRG** *(Wins first — exact host match `/32`)*
+    2. **`192.168.0.0/16`** -> Target: **DRG** *(Wins second — specific network `/16`)*
+    3. **`0.0.0.0/0`** -> Target: **NAT Gateway** *(Fallback catch-all `/0` — used only if no more specific rule matches)*
+
+
+
+
