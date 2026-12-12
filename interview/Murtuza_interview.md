@@ -276,14 +276,14 @@
   4. **Check Linux OS Firewall (`firewalld`) Inside the VM:** Run `sudo firewall-cmd --list-all` on the backend VM—if the OS firewall is active and blocking port `8080`, add the port (`sudo firewall-cmd --add-port=8080/tcp --permanent && sudo firewall-cmd --reload`) and watch Load Balancer health turn **`OK` (Green)**.
 
 
-### Scenario 5: Asymmetric Routing / Return Traffic Dropped (`Stateless` Security Rule Issue)
+### Scenario 5: Return Traffic Dropped Due to Stateless Security Rule (Firewall State Issue)
 
 * **How to Identify:**
-  * A service port (like HTTP `80` or SSH `22`) is explicitly allowed in the **Ingress** Security List, **VCN Flow Logs** show `ACCEPT` on incoming packets, yet the connection still hangs and never completes.
+  * A service port (like HTTP `80` or SSH `22`) is explicitly allowed in the **Ingress** Security List or NSG, **VCN Flow Logs** show `ACCEPT` on incoming packets, yet the connection still hangs and never completes (and `REJECT` appears on outbound return packets).
 
 * **How to Solve:**
   1. **Inspect Stateless Flag on Security List / NSG:** Open the Security List or NSG rules and check whether the **Stateless** checkbox was accidentally ticked on the Ingress rule.
   2. **Fix Option A (Recommended — Make Rule Stateful):** Uncheck **Stateless** (make it **Stateful**) so OCI automatically tracks the connection and permits return response traffic without needing a separate Egress rule.
-  3. **Fix Option B (If Stateless Is Required):** Add an explicit **Stateless Egress rule** allowing outbound TCP traffic to the client CIDR on **ephemeral destination ports (`1024–65535`)** (and vice versa for outbound calls).
+  3. **Fix Option B (If Stateless Is Required):** Add an explicit **Stateless Egress rule** allowing outbound TCP traffic back to the client CIDR on **ephemeral destination ports (`1024–65535`)** (and vice versa for outbound calls).
 
 
