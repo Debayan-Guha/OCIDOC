@@ -71,7 +71,24 @@ When adding Backend Servers to a Load Balancer in the OCI Console, OCI gives two
 * For **HTTPS (`443`)**, attach a valid **SSL/TLS Certificate** (via **OCI Certificates Service** or uploaded PEM certificate + private key) so the Load Balancer handles SSL termination cleanly, and optionally configure an **HTTP-to-HTTPS redirect rule**.
 
 
+## 4. What Are the Types of Load Balancers in OCI?
 
+### The 2 Core Load Balancer Types (Layer 7 vs. Layer 4)
+
+| Feature | Application Load Balancer (ALB) | Network Load Balancer (NLB) |
+| :--- | :--- | :--- |
+| **OSI Layer** | **Layer 7 (Application Layer)** — understands HTTP, HTTPS, HTTP/2, WebSockets, and gRPC. | **Layer 4 (Transport Layer)** — handles raw **TCP, UDP, and ICMP** packets without inspecting application headers. |
+| **SSL / TLS Termination** | **Yes** — terminates SSL/TLS certificates at the Load Balancer and can re-encrypt traffic to backends. | **No (SSL Passthrough only)** — passes encrypted packets straight through to the backend VMs. |
+| **Smart Routing Features** | Supports **Path-based routing** (`/api` vs. `/images`), **Host-based routing**, HTTP header manipulation, URL redirects (`HTTP -> HTTPS`), and cookie-based **Session Persistence**. | No content inspection — routes purely based on **IP address and Port** (5-tuple hash). |
+| **Latency & Throughput** | Slightly higher latency (due to Layer 7 packet inspection); scales flexibly from **`10 Mbps` up to `8,000 Mbps` (8 Gbps)**. | **Ultra-low latency & millions of packets per second**; automatically scales without needing bandwidth shape sizing. |
+| **Client IP Preservation** | Replaces client IP with Load Balancer IP (passes original client IP via **`X-Forwarded-For`** HTTP header). | **Preserves the original Client Source IP** directly at the packet level (transparent proxy). |
+| **Cost** | Paid hourly + bandwidth shape (`10 Mbps` to `8 Gbps`). | **Free** (no hourly or bandwidth charge in OCI). |
+| **Best Use Cases** | Web applications, REST APIs, microservices needing HTTPS termination, path routing, or sticky sessions. | High-throughput TCP/UDP workloads, gaming, streaming, DNS, databases, or firewall appliances needing ultra-low latency. |
+
+
+## 5. Which Type of OCI Load Balancer Did You Use?
+
+We used the **OCI Application Load Balancer (Layer 7 — Flexible Shape)**, deployed as a **Public Load Balancer** inside a Public Subnet. It handles HTTP/HTTPS traffic (`Ports 80/443`), supports SSL/TLS termination and HTTP health checks, and distributes requests across our backend Compute instances using the **Weighted Round Robin** routing policy.
 
 
 
