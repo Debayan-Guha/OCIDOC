@@ -221,3 +221,49 @@ Internet Gateway (IGW)
 | **Subnet Type Used** | **Public Subnet** (resources must also have a **Public IP**). | **Private Subnet** (resources only have **Private IPs**). | **Private Subnet** (or Public Subnet — uses **Private IPs** only). |
 | **Network Path Used** | Public Internet. | Public Internet (translating private VM IPs to the NAT Gateway's single Public IP). | **Oracle Services Network (OSN)** — travels privately over Oracle's internal backbone (never traverses the public internet). |
 | **Primary Use Cases** | • Public Load Balancers<br>• Bastion / Jump Servers<br>• Public-facing web servers | • Private VMs downloading OS updates/patches (`dnf update`) or calling external APIs safely | • Private VMs uploading backups/CSV logs to **OCI Object Storage** or pulling Oracle Linux YUM updates privately |
+
+
+
+## 7. What Happens When You Type `amazon.com` in a Browser and Press Enter?
+
+### Step 1: DNS Resolution (Domain Name -> IP Address)
+* Computers communicate using IP addresses, not domain names. Your browser finds the IP address for `amazon.com` by checking caches in this exact order:
+  1. **Browser Cache** -> **OS Cache (`/etc/hosts`)** -> **Home Router Cache** -> **ISP Recursive DNS Resolver**.
+  2. If not cached, the Recursive Resolver queries the **Root DNS Server (`.`)** -> **Top-Level Domain Server (`.com`)** -> **Amazon's Authoritative Name Server**, which returns the IP address (often pointing to the nearest **CDN / Edge Location** for low latency).
+
+### Step 2: TCP 3-Way Handshake (Establishing a Reliable Connection)
+* Using the resolved IP address and **Port `443` (HTTPS)**, your browser establishes a reliable **TCP connection** with Amazon's server (or Load Balancer) via the **3-Way Handshake**:
+  1. **`SYN`:** Your browser sends a Synchronize packet to the server.
+  2. **`SYN-ACK`:** The server acknowledges and sends its own Synchronize packet back.
+  3. **`ACK`:** Your browser acknowledges—the TCP connection is now open.
+
+### Step 3: TLS / SSL Handshake (Encrypting the Connection for HTTPS)
+* Because `amazon.com` uses **HTTPS**, your browser and the server perform a **TLS Handshake** before any page data is sent:
+  1. The server sends its **SSL/TLS Digital Certificate** (containing its public key).
+  2. Your browser verifies the certificate with a trusted **Certificate Authority (CA)**.
+  3. Both sides agree on a shared **symmetric session key** so all traffic is encrypted end-to-end.
+
+### Step 4: HTTP Request Sent to Load Balancer & Backend Servers
+* Your browser sends an encrypted **HTTP `GET /` request** over the secure connection.
+* On Amazon's cloud infrastructure:
+  * ** Akamai WAF & DDoS Protection** inspect the request for malicious traffic.
+  * A **Load Balancer** routes the request to a healthy **Web / Application Server** (which fetches product/cart data from backend microservices and databases).
+
+### Step 5: HTTP Response & Browser Rendering
+* The server sends back an **HTTP `200 OK` response** containing the **HTML** structure (plus links to CSS, JavaScript, and images).
+* Your browser parses the HTML, builds the **DOM tree**, fetches additional assets (images/scripts) from the **CDN**, and renders the complete Amazon homepage on your screen.
+
+
+
+## 8. What Is the Difference Between an OCI Event and an OCI Monitoring Alarm (Alert)?
+
+### Side-by-Side Comparison Table
+
+| Feature | OCI Events Service (Event Rules) | OCI Monitoring Alarms (Alerts) |
+| :--- | :--- | :--- |
+| **What It Tracks** | **Control-Plane / State Changes** — lifecycle or configuration actions happening to an OCI resource. | **Data-Plane / Performance Metrics** — continuous numeric measurements emitted by a resource over time. |
+| **How It Triggers** | Triggers **immediately (instantaneous)** the exact second a specific API or lifecycle event occurs (no waiting period). | Triggers **only when a metric breaches a numeric threshold** for a defined **Pending Duration** (e.g., `CpuUtilization > 85%` for `5 minutes`). |
+| **Query / Rule Logic** | Matches **JSON Event Attributes** (Service Name, Event Type, Compartment ID, Resource Tags). | Uses **MQL (Monitoring Query Language)** with time windows and aggregations (`.mean()`, `.max()`, `.rate()`). |
+| **Supported Actions / Targets** | Can trigger **OCI Notifications** (Email/Slack), **OCI Functions** (serverless automation), or **OCI Streaming**. | Primarily sends notifications to **OCI Notifications Topics** (Email, SMS, Slack, PagerDuty, Webhooks) when state changes (`OK` -> `FIRING` -> `OK`). |
+| **Real-World Examples** | • A Compute instance is **Stopped, Rebooted, or Terminated**<br>• A **Block Volume Backup** finishes or fails<br>• A **Security List** or **IAM Policy** is modified<br>• An Object is uploaded to **Object Storage** | • **CPU Utilization > 85%** for 5 minutes<br>• **Memory Utilization > 90%** for 5 minutes<br>• **Disk IOPS / Throughput** hits throttling ceiling<br>• **Load Balancer `5xx` errors** spike |
+
