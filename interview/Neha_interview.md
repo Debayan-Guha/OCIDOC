@@ -59,6 +59,52 @@
   
 
 
+## 3. How Do You Create an Exception for Non-Compliant Resources in OCI? (Who Approves & How It Is Implemented)
+
+### 1. Governance & Approval First (Who Approves an Exception?)
+* **Approval Authority:** As a junior OCI Admin, **I never create security or compliance exceptions on my own**.
+* **Exception Workflow:**
+  1. The application/project team submits a formal exception request explaining the **business justification**, **exact resource OCID**, and **expiration duration** (exceptions must be temporary, never permanent).
+  2. The **Security Lead / Team Lead / Senior Architect** reviews the risk and grants written approval (often requiring compensating controls like restricted CIDR ranges or extra monitoring).
+  3. Once approved, we apply the exception **narrowly to that specific resource or compartment**—never globally across the whole tenancy.
+
+### 2. Four Technical Ways to Implement a Compliance Exception in OCI (With Clear Real-Life Examples)
+
+#### 1. OCI Cloud Guard — Dismissing a Single Problem (Instead of Turning Off the Whole Security Rule)
+* **Simple Real-Life Example:**
+  * Your company's security rule says: *"No Object Storage bucket should be Public."*
+  * However, the marketing team needs **one specific bucket** (`website-images`) to be Public so customers can see logos on the company website.
+  * **OCI Cloud Guard** scans the account and flags `website-images` as **Non-Compliant (Problem)**.
+* **How We Handle It:**
+  * We do **NOT** turn off the *"Public Bucket Detector Rule"* for the whole company (otherwise, if someone accidentally makes a backup bucket public tomorrow, Cloud Guard wouldn't catch it).
+  * Instead, we open that **one single problem** for `website-images` in Cloud Guard, click **Dismiss**, and write the **Approval Ticket ID** in the comment. Now Cloud Guard ignores *only* `website-images` while still protecting every other bucket in OCI.
+
+#### 2. Dedicated Exception Compartment (Putting Risky Workloads in a Separate Room)
+* **Simple Real-Life Example:**
+  * Normally, your `Prod` compartment strictly blocks legacy protocols or old software versions.
+  * Suppose one old billing application requires an older OS or special access rule for 2 months until it is upgraded.
+* **How We Handle It:**
+  * Instead of relaxing security rules inside your main `Prod` compartment (which would weaken security for all 15–20 production VMs), we create a separate **Compartment** called `Legacy-Exceptions` and put **only that one VM** inside it.
+  * That way, the special rule applies *only* inside `Legacy-Exceptions`, and your main `Prod` compartment stays 100% locked down.
+
+#### 3. Tag-Based IAM Policy Exception (Giving a "VIP Pass" Sticker to One Resource)
+* **Simple Real-Life Example:**
+  * Normally, your IAM policy blocks developers from deleting or modifying production resources, or requires every VM to follow a strict naming/backup rule.
+  * Suppose one specific test VM needs an exception so a senior developer can modify it during a migration.
+* **How We Handle It:**
+  * Only an authorized admin/lead puts a special **Defined Tag** (like `Exception = Approved-Ticket101`) onto that **one VM** (like sticking a VIP pass on it).
+  * The IAM Policy says: *"Allow this action ONLY if the resource has the tag `Exception = Approved-Ticket101`."* Any VM without that tag is still blocked.
+
+#### 4. Dedicated NSG on One VM (Opening a Door for One Person Instead of the Whole Building)
+* **Simple Real-Life Example:**
+  * Normally, your subnet's **Security List** blocks external vendor access (for example, Port `8443` is closed for all 10 VMs in that subnet).
+  * Suppose an external vendor needs temporary access on **Port `8443`** to **only VM-3** to troubleshoot an application.
+* **How We Handle It:**
+  * We do **NOT** open Port `8443` on the subnet's **Security List** (because that would open Port `8443` on all 10 VMs in that subnet!).
+  * Instead, we create a dedicated **Network Security Group (NSG)** that opens Port `8443` **strictly from the vendor's single IP (`203.0.113.25/32`)**, and attach that NSG **only to VM-3's VNIC**. Once the vendor finishes, we remove the NSG.
+
+### 3. Periodic Review & Expiration (Closing the Exception)
+* Every approved exception is logged with an **expiry date** and reviewed during our periodic **OCI Cloud Shell CLI / Cloud Guard audit** so temporary exceptions are removed as soon as they are no longer needed.
 
 
 
