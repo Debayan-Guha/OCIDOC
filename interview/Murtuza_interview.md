@@ -1,4 +1,4 @@
-## 1. Troubleshooting Scenarios OCI Compute & Storage  (without networking)
+## 1. Troubleshooting Scenarios OCI Compute 
 
 ### Scenario 1: Lost SSH Private Key for a Running Compute Instance
 
@@ -44,34 +44,7 @@
   * **When to use:** The workload is memory-heavy (e.g., Java/Spring Boot heap, caching) or hitting Out-Of-Memory (`OOMKilled`) errors. *(Note: Flexible shapes allow up to `64 GB RAM per OCPU`.)*
 
 
-### Scenario 3: Block Volume I/O Bottleneck (Slow Disk Read/Write Speed)
-
-* **Option 1: Increase to Higher Performance (`20 VPUs/GB`)**
-  * **How to Identify:**
-    * **In OCI Console:** Open the Block Volume's **Metrics** tab. If the **IOPS** or **Throughput** graph hits a flat ceiling (like a flat straight line at the top), the disk has reached its maximum read/write speed limit for its current VPU tier — for example, on the default **Balanced (`10 VPUs/GB`)** tier, speed is capped at **`60 IOPS per GB`** (up to `25,000 IOPS`) and **`480 KB/s per GB`** throughput (up to `480 MB/s`).
-
-  * **How to Solve:**
-    1. Open the Block Volume in the OCI Console -> Click **Edit**.
-    2. Slide **Volume Performance** from `10 VPUs/GB` (Balanced) to **`20 VPUs/GB` (Higher Performance)** -> **Save Changes** (`75 IOPS/GB`, up to `50,000 IOPS`).
-    3. Verify in OCI Block Volume Metrics that IOPS/Throughput rises above the old cap and OS `%wa` drops.
-  * **When to use:** A standard app or database hits disk IOPS limits during peak traffic, and you need an immediate speed boost with **zero downtime (100% online)**.
-
-
-### Scenario 4: Block Volume Running Out of Disk Space (Extend Volume Size)
-
-* **Option 1: Extend Existing Block Volume Size (`GB`)**
-  * **How to Identify:**
-    * An application fails to write logs/files, a disk space alert triggers, or running `df -h` inside the VM shows high **Disk Space Utilization** (`> 85–95%` full) on a mounted directory like `/data`.
-  * **How to Solve:**
-    1. Take a manual **Block Volume Backup** first in the OCI Console (safety step before modifying any disk).
-    2. Click **Edit** on the Block Volume -> Increase **Size (GB)** (e.g., `50 GB` -> `100 GB`) -> **Save Changes**.
-    3. Copy and run the OCI **Rescan Commands** inside the VM terminal so the Linux kernel detects the new disk size (`lsblk`), then extend the filesystem (`sudo xfs_growfs /data`).
-    4. Verify the new total capacity and available free space using `df -h /data`.
-  * **When to use:** Existing storage capacity on a data volume is running full or the application team requests more disk space. *(Note: Volume size can only be increased, never shrunk.)*
-
-
-
-### Scenario 5: Instance Stuck / Unresponsive in Console (Reboot vs. Force Stop)
+### Scenario 3: Instance Stuck / Unresponsive in Console (Reboot vs. Force Stop)
 
 * **Option 1: Graceful Reboot (First Choice)**
   * **How to Identify:**
@@ -91,6 +64,26 @@
     3. Once the status turns `STOPPED`, click **Start** to boot the VM back up.
     4. Verify the instance reaches `RUNNING`, SSH works, and check with the app/Linux team that services recovered cleanly.
   * **When to use:** **Last resort only** when a graceful reboot fails to stop a frozen VM. *(Note: Never delete or terminate—use **Force Stop** so Boot Volume data is preserved.)*
+
+
+
+### Scenario 4: Compute Instance Accidentally Terminated or OS Corrupted (Recovery via Boot Volume Backup)
+
+* **How to Identify:**
+  * A Compute instance is accidentally **Terminated** (with its Boot Volume deleted) or suffers severe OS/patch corruption during maintenance and fails to boot normally.
+
+* **How to Solve:**
+  1. Confirm the incident with your senior engineer/team lead and locate the latest healthy **Boot Volume Backup** (`AVAILABLE` state) in **OCI Console -> Storage -> Boot Volume Backups**.
+  2. Click **Create Boot Volume** (or **Create Instance** directly from the backup), selecting the **same Availability Domain, VCN, Subnet, and Private IP** so network rules and DNS entries remain unchanged.
+  3. Attach any existing data **Block Volumes** back onto the newly restored Compute instance.
+  4. Verify the restored VM reaches `RUNNING`, SSH connects normally, and check OCI Monitoring metrics.
+  * **When to use:** Recovering a deleted or unbootable Compute instance back to its last known good state.
+
+
+
+
+
+
 
 
 
@@ -285,5 +278,80 @@
   1. **Inspect Stateless Flag on Security List / NSG:** Open the Security List or NSG rules and check whether the **Stateless** checkbox was accidentally ticked on the Ingress rule.
   2. **Fix Option A (Recommended — Make Rule Stateful):** Uncheck **Stateless** (make it **Stateful**) so OCI automatically tracks the connection and permits return response traffic without needing a separate Egress rule.
   3. **Fix Option B (If Stateless Is Required):** Add an explicit **Stateless Egress rule** allowing outbound TCP traffic back to the client CIDR on **ephemeral destination ports (`1024–65535`)** (and vice versa for outbound calls).
+
+
+
+
+## 9. Troubleshooting Scenarios Storage
+
+### Scenario 1: Block Volume I/O Bottleneck (Slow Disk Read/Write Speed)
+
+* **Option 1: Increase to Higher Performance (`20 VPUs/GB`)**
+  * **How to Identify:**
+    * **In OCI Console:** Open the Block Volume's **Metrics** tab. If the **IOPS** or **Throughput** graph hits a flat ceiling (like a flat straight line at the top), the disk has reached its maximum read/write speed limit for its current VPU tier — for example, on the default **Balanced (`10 VPUs/GB`)** tier, speed is capped at **`60 IOPS per GB`** (up to `25,000 IOPS`) and **`480 KB/s per GB`** throughput (up to `480 MB/s`).
+
+  * **How to Solve:**
+    1. Open the Block Volume in the OCI Console -> Click **Edit**.
+    2. Slide **Volume Performance** from `10 VPUs/GB` (Balanced) to **`20 VPUs/GB` (Higher Performance)** -> **Save Changes** (`75 IOPS/GB`, up to `50,000 IOPS`).
+    3. Verify in OCI Block Volume Metrics that IOPS/Throughput rises above the old cap and OS `%wa` drops.
+  * **When to use:** A standard app or database hits disk IOPS limits during peak traffic, and you need an immediate speed boost with **zero downtime (100% online)**.
+
+
+### Scenario 2: Block Volume Running Out of Disk Space (Extend Volume Size)
+
+* **Option 1: Extend Existing Block Volume Size (`GB`)**
+  * **How to Identify:**
+    * An application fails to write logs/files, a disk space alert triggers, or running `df -h` inside the VM shows high **Disk Space Utilization** (`> 85–95%` full) on a mounted directory like `/data`.
+  * **How to Solve:**
+    1. Take a manual **Block Volume Backup** first in the OCI Console (safety step before modifying any disk).
+    2. Click **Edit** on the Block Volume -> Increase **Size (GB)** (e.g., `50 GB` -> `100 GB`) -> **Save Changes**.
+    3. Copy and run the OCI **Rescan Commands** inside the VM terminal so the Linux kernel detects the new disk size (`lsblk`), then extend the filesystem (`sudo xfs_growfs /data`).
+    4. Verify the new total capacity and available free space using `df -h /data`.
+  * **When to use:** Existing storage capacity on a data volume is running full or the application team requests more disk space. *(Note: Volume size can only be increased, never shrunk.)*
+
+
+
+### Scenario 3: Accidental Data Corruption or Deletion on a Block Volume (Restore from Backup)
+
+* **How to Identify:**
+  * Application files or database records on `/data` were accidentally deleted or corrupted, and you need to recover data from the last healthy backup without overwriting the live disk blindly.
+
+* **How to Solve:**
+  1. Go to **OCI Console -> Storage -> Block Volume Backups** and locate the latest healthy backup (`AVAILABLE`).
+  2. Click **Create Block Volume** from that backup (selecting the **exact same Availability Domain** as the target Compute instance) to create a newly restored volume.
+  3. **Attach** the restored Block Volume to the Compute instance (or a recovery VM) and mount it to a temporary directory (e.g., `/mnt/restore`).
+  4. Verify and copy the recovered files back into `/data` (with senior/app team confirmation), then unmount and clean up the temporary restored volume once verified.
+  * **When to use:** Recovering accidentally deleted or corrupted files from a scheduled or manual Block Volume Backup.
+
+### Scenario 4: Object Storage Upload / Access Denied (`403` / `404` Error) or Expired Client Download Link
+
+* **How to Identify:**
+  * A backup script (`oci os object put`), application, or client download link fails with **`404 NotAuthorizedOrNotFound`** or **`403 Access Denied`**.
+
+* **How to Solve:**
+  1. **Verify Bucket Details:** Confirm the exact **Bucket Name, Object Storage Namespace, and Region** in the command or URL.
+  2. **Check IAM / Dynamic Group Permissions (For VMs & Scripts):** Ensure the Compute instance belongs to a **Dynamic Group** with an **IAM Policy** granting `manage objects in compartment <name>` (or `read objects` for read-only access), and check that the subnet has a **Service Gateway** or **NAT Gateway** for outbound reachability.
+  3. **Check Pre-Authenticated Request (PAR) Status (For External Client Links):** If sharing a report from a **Private Bucket**, verify the **PAR URL** has not passed its **expiration date/time** and was created with **Permit object reads** enabled (create a new time-bound PAR if expired).
+  * **When to use:** Troubleshooting automated CSV/backup upload failures or client report download errors in Object Storage.
+
+
+
+### Scenario 5: Scheduled Block Volume Backup Failing or Not Triggering
+
+* **How to Identify:**
+  * During daily backup verification (or via an **OCI Event / Notification** alert), you notice a scheduled **Block Volume Backup** failed (`FAULTY` state) or did not run at its expected time.
+
+* **How to Solve:**
+  1. **Verify Backup Policy Attachment:** Open the Block Volume in the OCI Console -> Check the **Backup Policy** field to confirm a valid policy (`Gold`, `Silver`, `Bronze`, or `Custom`) is still attached and was not accidentally removed.
+  2. **Check Work Requests for Exact Error Message:** Open the Block Volume's **Work Requests** tab and inspect the failed `CreateVolumeBackup` job to see why it failed (common causes: **Service Limit / Backup Storage Quota exceeded** in that compartment/region, or a temporary service timeout).
+  3. **Check IAM Policy Permissions (For Custom / Cross-Region Policies):** If the policy copies backups to a DR region or uses a Customer-Managed Vault Key (CMK), verify the **Block Storage service principal** has the required IAM policy (`Allow service blockstorage to use keys...`).
+  4. **Trigger a Manual Backup & Escalate If Needed:** Once the quota/policy issue is resolved (or while awaiting a Service Limit increase), take an immediate **Manual Block Volume Backup** so data protection is not delayed, and verify it reaches `AVAILABLE`.
+  * **When to use:** When overnight automated backups miss their schedule or appear in a `FAULTY` state during morning health checks.
+
+
+
+
+
+
 
 
