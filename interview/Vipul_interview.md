@@ -526,3 +526,37 @@
 
 
 
+## 19. How Do You Log In to Your Company's OCI Servers from the Office and from Home?
+
+### 1. Core Security Rule First (Why Direct Public SSH Is Never Allowed)
+* In our company, production and private workload VMs sit inside **Private Subnets** with **no Public IPs**—so direct SSH (`0.0.0.0/0` on Port `22`) from the internet is completely blocked.
+* Every admin uses their **own individual SSH key pair** (never a shared `.pem` file), and access goes through a controlled gateway (**Jump Server / Bastion Host**).
+* *(How a Single Bastion Server Supports Multiple Keys: Each admin keeps their own `.pem` private key on their laptop, while each admin's `.pub` public key is added as a separate line inside `~/.ssh/authorized_keys` on the single Bastion Server—so one person's access can be revoked anytime without affecting others.)*
+
+### 2. Logging In from the Company Office (On-Premises / Corporate Network)
+1. **Corporate Network Exit (Static Office Public IP):**
+   * When working from the office, all outbound internet traffic exits through our **corporate firewall/proxy** using the company's **approved static Public IP range** (which is already allow-listed in our OCI Jump Server's **Security List / NSG** on TCP Port `22`—or connected privately via **Site-to-Site VPN / FastConnect**).
+2. **Step 1 — SSH into the Jump Server / Bastion Host:**
+   * From my terminal, I first connect to the **Jump Server** inside our central Hub VCN using my personal SSH private key:
+     ```bash
+     ssh -i ~/.ssh/my_oci_key.pem opc@<Jump_Server_IP>
+     ```
+3. **Step 2 — Hop from Jump Server to the Private Target Server:**
+   * From the Jump Server (using SSH Agent Forwarding `ssh -A` so my private key is never stored on the Jump Server disk), I SSH into the private backend VM over OCI's internal network:
+     ```bash
+     ssh opc@<Private_VM_IP>
+     ```
+
+### 3. Logging In from Home (Remote / Work-From-Home Setup)
+1. **Connect to Company Corporate VPN First (Mandatory Security Gate):**
+   * Because my home broadband IP is dynamic and **not** allow-listed in OCI Security Lists, I **cannot** reach the OCI Jump Server directly from my home internet.
+   * First, I connect to our **Company Corporate VPN** (such as **Cisco AnyConnect / FortiClient / OpenVPN**, authenticated with my corporate credentials + **MFA**). Once connected, my laptop is routed through the company's secure network and receives the **corporate VPN egress IP** that OCI trusts.
+2. **Step 2 — SSH to Jump Server -> Private Target Server (Same Two-Hop Flow):**
+   * Once the Corporate VPN is active, I follow the exact same secure two-step login:
+     1. SSH into the **Hub Jump Server** (`ssh -A -i ~/.ssh/my_oci_key.pem opc@<Jump_Server_IP>`)—or establish an **OCI Bastion Service** port-forwarding session via the OCI Console/CLI.
+     2. Hop from the Jump Server into the **Private Subnet Compute VM** (`ssh opc@<Private_VM_IP>`).
+
+
+
+
+
