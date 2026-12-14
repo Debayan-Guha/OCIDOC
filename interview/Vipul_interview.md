@@ -474,6 +474,54 @@
 
 
 
+## 18. When Subscribing to Another OCI Region for Disaster Recovery (DR) With an Existing Landing Zone, What Gets Replicated Automatically vs. What Must Be Created Manually?
+
+
+### 1. What Automatically Appears in the DR Region (Global IAM Resources — Zero Effort)
+* Because **OCI IAM is a global service** tied to your **Tenancy** (Home Region), subscribing to a secondary region (e.g., `ap-hyderabad-1` alongside `ap-mumbai-1`) automatically makes these available in the DR region without recreating them:
+  * **Compartments** (entire compartment hierarchy)
+  * **IAM Users, IAM Groups & Dynamic Groups**
+  * **IAM Policies** (unless a policy explicitly restricts `request.region = 'ap-mumbai-1'`)
+  * **Tag Namespaces & Defined Tags**
+  * **Tenancy-Level Cost Budgets**
+
+
+### 2. What Does NOT Replicate Automatically (Must Be Created in DR Region — Ideally via Terraform)
+
+*(All infrastructure resources in OCI are **Regional** and start completely empty in a newly subscribed region:)*
+
+1. **Networking Landing Zone Components:**
+   * **VCNs & Subnets** (must use **non-overlapping CIDR blocks** if peering Primary and DR regions via DRG Remote Peering!)
+   * **Gateways:** Internet Gateway (IGW), NAT Gateway, Service Gateway, and a local **DRG** in the DR region
+   * **Route Tables, Security Lists & Network Security Groups (NSGs)**
+   * **Load Balancers** (Public/Private ALBs or NLBs) and **WAF Policies**
+
+2. **Compute & Application Infrastructure:**
+   * **Compute Instances** (not pre-created in Pilot Light/Warm DR until failover, or launched via Instance Pools / Terraform during DR)
+   * **Custom Images** (must be exported/copied to the DR region first before launching VMs from them)
+   * **OCI Bastion Service** / Hub Jump Server
+
+3. **Security, Observability & Governance:**
+   * **OCI Vault & Customer-Managed Keys (CMKs):** Vaults are regional—you must create a DR Vault/Key (or configure **Cross-Region Vault Key Replication**) so encrypted backups can be decrypted in DR!
+   * **Service Limits / Quotas:** Newly subscribed regions often start with default or lower OCPU/storage limits—you must request **Service Limit increases** in the DR region beforehand.
+   * **Monitoring Alarms, Events Rules & Notification Topics:** Regional alarms and events must be recreated in the DR region.
+
+
+### 3. Storage & Data Replication (Must Be Explicitly Configured Across Regions)
+* **Block & Boot Volumes:** Configure **Cross-Region Backup Replication** inside your Backup Policy (e.g., Mumbai -> Hyderabad) so backups automatically copy to DR.
+* **Object Storage Buckets:** Create the target bucket in the DR region first, then enable **Cross-Region Object Replication Policy** on the source bucket.
+* **File Storage (FSS):** Create the target File System in DR and configure **Cross-Region FSS Replication**.
+* **Databases (Autonomous DB / Base DB):** Enable **Cross-Region Data Guard (Autonomous Data Guard)** to continuously replicate redo logs to a Standby DB in the DR region.
+
+
+### 4. Quick Summary Table (Interview Cheat Sheet)
+
+| Category | Automatically Available in DR Region? | How We Handle It in Practice |
+| :--- | :--- | :--- |
+| **Compartments, Users, Groups, Policies, Tags** | **Yes (Global IAM)** | Automatically synced across all subscribed regions. |
+| **VCN, Subnets, Gateways, Route Tables, NSGs/SLs** | **No (Regional)** | Provisioned via reusable **Terraform Landing Zone modules** with non-overlapping CIDRs. |
+| **Compute VMs, Load Balancers, Alarms, Vaults** | **No (Regional)** | Provisioned via **Terraform** (and Vault keys replicated cross-region). |
+| **Block/Boot Backups, Object Storage, FSS, DBs** | **No (Requires Explicit Replication)** | Enable **Cross-Region Backup/Object/FSS Replication** and **Cross-Region Data Guard**. |
 
 
 
