@@ -166,7 +166,7 @@ Internet Gateway (IGW)
 
 
 
-## 5. What Are Symmetric Routing and Asymmetric Routing (and Why Does Asymmetric Routing Break Connections in OCI)?
+## 5. What Are Symmetric Routing and Asymmetric Routing, and Why Does Asymmetric Routing Break Connections in OCI?
 
 ### 1. Symmetric Routing (Normal / Healthy Two-Way Path)
 * **Definition:** Both the outgoing **Request** (from client to server) and the incoming **ACK / Response** (from server back to client) travel through the **exact same router or gateway path** in both directions.
