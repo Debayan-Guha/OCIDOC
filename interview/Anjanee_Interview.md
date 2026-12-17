@@ -1,3 +1,19 @@
+### 1. Difference between Tenancy vs. Compartment in OCI
+### 2. Types of DRG Attachments in OCI (DRG v2)
+### 3. In Your Company, Do You Create Instances With the Latest Version of a Shape?
+### 4. What type of OCI Object Storage: Private vs. Public Buckets you used in your company
+
+
+
+
+
+
+---
+
+
+
+
+
 ## 1. Difference between Tenancy vs. Compartment in OCI
 
 | Feature | Tenancy | Compartment |
