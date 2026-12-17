@@ -4,20 +4,20 @@
 ### 2. What Is the Difference Between a Dynamic Routing Gateway (DRG) and Local VCN Peering (LPG) in OCI, and When Would You Choose One Over the Other?
 ### 3. What Are Symmetric Routing and Asymmetric Routing, and Why Does Asymmetric Routing Break Connections in OCI?
 ### 4. What Is the Difference Between Internet Gateway (IGW), NAT Gateway (NAT), and Service Gateway (SGW) in OCI?
-### 6. What Happens When You Type `amazon.com` in a Browser and Press Enter?
-### 7. Can You Configure Multiple Default Routes (`0.0.0.0/0`) Pointing to Different Gateways in the Same Route Table, and How Does OCI Handle Routing Conflicts?
-### 8. What "Router" / Routing Mechanism Did You Use in Your OCI Load Balancer?
-### 9. What are the Components & Exact Parameters Required for OCI-to-Azure FastConnect
-### 10. What Encryption in OCI FastConnect (Data-in-Transit vs. Data-at-Rest)
-### 11. Difference between NSG and Security list
-### 12. What Was Your Network Design in Your Tenancy?
-### 13. what are the Points to Take Care of While Setting Up an OCI Load Balancer
-### 14. What Are the Types of Load Balancers in OCI?
-### 15. Which Type of OCI Load Balancer Did You Use?
-### 16. Hub-and-Spoke Model 
-### 17. One Spoke VCN Is Compromised — How Do You Protect the Other Spokes?
-### 18. Troubleshooting Scenarios OCI Networking
-### 19. Types of DRG Attachments in OCI (DRG v2)
+### 5. What Happens When You Type `amazon.com` in a Browser and Press Enter?
+### 6. Can You Configure Multiple Default Routes (`0.0.0.0/0`) Pointing to Different Gateways in the Same Route Table, and How Does OCI Handle Routing Conflicts?
+### 7. What Was Your Network Design in Your Tenancy?
+### 8. Hub-and-Spoke Model
+### 9. One Spoke VCN Is Compromised — How Do You Protect the Other Spokes?
+### 10. Types of DRG Attachments in OCI (DRG v2)
+### 11. Troubleshooting Scenarios OCI Networking
+### 12. Difference between NSG and Security list
+### 13. What are the Components & Exact Parameters Required for OCI-to-Azure FastConnect
+### 14. What Encryption in OCI FastConnect (Data-in-Transit vs. Data-at-Rest)
+### 15. What "Router" / Routing Mechanism Did You Use in Your OCI Load Balancer?
+### 16. What are the Points to Take Care of While Setting Up an OCI Load Balancer
+### 17. What Are the Types of Load Balancers in OCI?
+### 18. Which Type of OCI Load Balancer Did You Use?
 
 
 ---
@@ -34,15 +34,15 @@
 
 # Storage
 
-### 1. When executing custom automated backups for multiple OCI volumes beyond built-in policies, how do you orchestrate the execution, monitor status, isolate specific volume failures, and verify that the entire workload completes successfully?
-### 2. Types of Storage in Oracle Cloud Infrastructure (OCI)
-### 3. Backup policy in block volume
-### 4. Why Oracle Recommends Separate Boot Volume & Block Volume (Instead of Putting Everything on Boot Volume)
-### 5. Difference between Boot Volume Backup vs. Custom Image in OCI
-### 6. Suppose We Have 2 Report Files — One in a Public Bucket and One in a Private Bucket — and We Need to Share Both With a Client. How Will You Do It?
-### 7. Difference Boot vs Block Volume
-### 8. Troubleshooting Scenarios Storage
-### 9. What type of OCI Object Storage: Private vs. Public Buckets you used in your company
+### 1. Types of Storage in Oracle Cloud Infrastructure (OCI)
+### 2. Difference Boot vs Block Volume
+### 3. Why Oracle Recommends Separate Boot Volume & Block Volume (Instead of Putting Everything on Boot Volume)
+### 4. Difference between Boot Volume Backup vs. Custom Image in OCI
+### 5. Backup policy in block volume
+### 6. When executing custom automated backups for multiple OCI volumes beyond built-in policies, how do you orchestrate the execution, monitor status, isolate specific volume failures, and verify that the entire workload completes successfully?
+### 7. Suppose We Have 2 Report Files — One in a Public Bucket and One in a Private Bucket — and We Need to Share Both With a Client. How Will You Do It?
+### 8. What type of OCI Object Storage: Private vs. Public Buckets you used in your company
+### 9. Troubleshooting Scenarios Storage
 
 ---
 
@@ -60,7 +60,15 @@
 
 ### 1. How Would You Design a Comprehensive Security Strategy Within OCI?
 ### 2. What Have You Done in Cloud Security & How Much Experience Do You Have?
-### 3. How Do You Create an Exception for Non-Compliant Resources in OCI? (Who Approves & How It Is Implemented)
+
+
+
+---
+
+# Cloud Guard
+
+### 1. How Do You Create an Exception for Non-Compliant Resources in OCI? (Who Approves & How It Is Implemented)
+
 
 ---
 
@@ -120,3 +128,5 @@
 ### 2. My Day-to-Day Activities as an OCI Admin (Detailed Breakdown)
 ### 3. A User Downloads a Report from the DB — Previously It Took 5 Minutes, Now It Takes 5 Hours. What Are the Possibilities?
 ### 4. Main Components of Oracle Cloud Infrastructure (OCI)
+### 5. For an Application Using a Hub-and-Spoke Architecture, What Do You Configure Inside an OCI Landing Zone? (Complete 8-Pillar Blueprint)
+
