@@ -1,3 +1,18 @@
+### 1. Suppose We Have 2 Report Files — One in a Public Bucket and One in a Private Bucket — and We Need to Share Both With a Client. How Will You Do It?
+### 2. A User Downloads a Report from the DB — Previously It Took 5 Minutes, Now It Takes 5 Hours. What Are the Possibilities?
+### 3. RTO vs RPO
+### 4. How Do You Create an Exception for Non-Compliant Resources in OCI? (Who Approves & How It Is Implemented)
+
+
+
+
+
+
+---
+
+
+
+
 ## 1. Suppose We Have 2 Report Files — One in a Public Bucket and One in a Private Bucket — and We Need to Share Both With a Client. How Will You Do It?
 
 
