@@ -1,3 +1,17 @@
+### 1. My Day-to-Day Activities as an OCI Admin (Detailed Breakdown)
+### 2. Difference between Boot Volume Backup vs. Custom Image in OCI
+### 3. what are the Points to Take Care of While Setting Up an OCI Load Balancer
+### 4. What Are the Types of Load Balancers in OCI?
+### 5. Which Type of OCI Load Balancer Did You Use?
+
+
+
+
+---
+
+
+
+
 ## 1. My Day-to-Day Activities as an OCI Admin (Detailed Breakdown)
 
 ### 1. Start of Shift: Handover, Health & Backup Verification
