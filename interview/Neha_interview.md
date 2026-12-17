@@ -59,7 +59,26 @@
   
 
 
-## 3. How Do You Create an Exception for Non-Compliant Resources in OCI? (Who Approves & How It Is Implemented)
+## 3. RTO vs RPO
+
+### 1. Recovery Time Objective (RTO)
+* **Definition:** The maximum acceptable duration of **downtime** after a disaster before services must be fully restored or how fast you need your systems back online after a crash.
+* **Key Question:** *"How quickly must the application/workload be back online?"*
+* **Focus:** Infrastructure, compute, network provisioning, application startup, DNS switchover, and service availability.
+* **Impact:** Affects business operational continuity, SLA commitments, and customer experience.
+* **Examples:** If your RTO is 2 hours, your team has exactly 2 hours to get everything up and running after a disaster before it causes unacceptable loss to the business.
+
+### 2. Recovery Point Objective (RPO)
+* **Definition:** The maximum acceptable amount of **data loss** measured in time prior to the disaster event or how much data you can afford to lose after a crash.
+* **Key Question:** *"How much data (in terms of time) can the business afford to lose?"*
+* **Focus:** Data replication frequency, backup schedules, database transaction logs, and storage synchronicity.
+* **Impact:** Affects transaction history, financial records, data integrity, and compliance.
+* **Examples:** If you back up your database every 4 hours, your RPO is 4 hours. If a server crashes at 3:59 PM right before the 4:00 PM backup, you will lose the last 4 hours of transactions and have to recreate them.
+
+
+
+
+## 4. How Do You Create an Exception for Non-Compliant Resources in OCI? (Who Approves & How It Is Implemented)
 
 ### 1. Governance & Approval First (Who Approves an Exception?)
 * **Approval Authority:** As a junior OCI Admin, **I never create security or compliance exceptions on my own**.
