@@ -93,6 +93,7 @@
 ### 1. Scheduled Backups Have a Time Gap (RPO) — If a Disaster Occurs Before the Next Backup, Data Is Lost. How Do You Prevent This?
 ### 2. Have You Worked With DR (Disaster Recovery)? How Do You Create a DR in OCI?
 ### 3. When Subscribing to Another OCI Region for Disaster Recovery (DR) With an Existing Landing Zone, What Gets Replicated Automatically vs. What Must Be Created Manually?
+### 4. RTO vs RPO
 
 
 
