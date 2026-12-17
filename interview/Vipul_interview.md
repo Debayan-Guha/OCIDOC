@@ -1,3 +1,33 @@
+### 1. What "Router" / Routing Mechanism Did You Use in Your OCI Load Balancer?
+### 2. What are the Components & Exact Parameters Required for OCI-to-Azure FastConnect
+### 3. What Encryption in OCI FastConnect (Data-in-Transit vs. Data-at-Rest)
+### 4. Difference between group and dynamic group
+### 5. What Have You Done in Cloud Security & How Much Experience Do You Have?
+### 6. Tell Me Some Instances Where You Have Done Cost Management in OCI
+### 7. Difference between NSG and Security list
+### 8. Types of Storage in Oracle Cloud Infrastructure (OCI)
+### 9. Backup policy in block volume
+### 10. Scheduled Backups Have a Time Gap (RPO) — If a Disaster Occurs Before the Next Backup, Data Is Lost. How Do You Prevent This?
+### 11. How Do You Do Patching in OCI? Do You Have Any Idea?
+### 12. Have You Worked With DR (Disaster Recovery)? How Do You Create a DR in OCI?
+### 13. How Do You Migrate Workloads from OCI to Azure?
+### 14. How Do You Do Migration Planning?
+### 15. What Was Your Network Design in Your Tenancy?
+### 16. Why Oracle Recommends Separate Boot Volume & Block Volume (Instead of Putting Everything on Boot Volume)
+### 17. IAM Processes Followed in My Current Company (OCI Admin) & What I Have Done in It
+### 18. When Subscribing to Another OCI Region for Disaster Recovery (DR) With an Existing Landing Zone, What Gets Replicated Automatically vs. What Must Be Created Manually?
+### 19. How Do You Log In to Your Company's OCI Servers from the Office and from Home?
+
+
+
+
+
+---
+
+
+
+
+
 ## 1. What "Router" / Routing Mechanism Did You Use in Your OCI Load Balancer?
 
 ### 1. Clarification (Important Distinction for Interviews)
