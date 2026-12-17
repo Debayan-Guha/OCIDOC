@@ -1,20 +1,3 @@
-### 1. Troubleshooting Scenarios OCI Compute
-### 2. Main Components of Oracle Cloud Infrastructure (OCI)
-### 3. Difference Boot vs Block Volume
-### 4. Hub-and-Spoke Model 
-### 5. One Spoke VCN Is Compromised — How Do You Protect the Other Spokes?
-### 6. What is tfvars file ? Difference between variables and parameter
-### 7. OCI Cloud Shell Operational Automation & Reporting Topics
-### 8. Troubleshooting Scenarios OCI Networking
-### 9. Troubleshooting Scenarios Storage
-
-
-
-
-
----
-
-
 ## 1. Troubleshooting Scenarios OCI Compute 
 
 ### Scenario 1: Lost SSH Private Key for a Running Compute Instance
