@@ -1,3 +1,14 @@
+### 1. what  Key Metrics Used in OCI Monitoring Alarms
+### 2. Can You Configure Multiple Default Routes (`0.0.0.0/0`) Pointing to Different Gateways in the Same Route Table, and How Does OCI Handle Routing Conflicts?
+### 3. When executing custom automated backups for multiple OCI volumes beyond built-in policies, how do you orchestrate the execution, monitor status, isolate specific volume failures, and verify that the entire workload completes successfully?
+### 4. Beyond Manually Starting and Stopping Compute Instances via Scripts or Console, How Can You Implement Automated Lifecycle Management?
+
+
+
+
+---
+
+
 ## 1. what  Key Metrics Used in OCI Monitoring Alarms
 
 ### 1. Compute Instance Metrics (`oci_computeagent` Namespace)
