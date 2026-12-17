@@ -1,3 +1,18 @@
+### 1. How Would You Design a Comprehensive Security Strategy Within OCI?
+### 2. Can you walk me through your Standard Terraform Workflow & which Commands do you use at Each Stage
+### 3. What Is a 3-Tier Architecture in OCI, and How Does Traffic Flow Through It?
+### 4. What Is the Difference Between a Dynamic Routing Gateway (DRG) and Local VCN Peering (LPG) in OCI, and When Would You Choose One Over the Other?
+### 5. What Are Symmetric Routing and Asymmetric Routing, and Why Does Asymmetric Routing Break Connections in OCI?
+### 6.What Is the Difference Between Internet Gateway (IGW), NAT Gateway (NAT), and Service Gateway (SGW) in OCI?
+### 7. What Happens When You Type `amazon.com` in a Browser and Press Enter?
+### 8. What Is the Difference Between an OCI Event and an OCI Monitoring Alarm (Alert)?
+
+
+
+
+---
+
+
 ## 1. How Would You Design a Comprehensive Security Strategy Within OCI?
 
 ### Layer 1: Identity & Access Management (Zero Trust & Least Privilege)
