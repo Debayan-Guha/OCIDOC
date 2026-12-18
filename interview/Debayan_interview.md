@@ -149,9 +149,83 @@ Internet Gateway (IGW)
 | :--- | :--- | :--- |
 | **Architecture Model** | **1-to-1 Point-to-Point Bridge** — requires creating one LPG in VCN-A and another LPG in VCN-B and peering them together. | **Centralized Hub Router (Many-to-Many)** — a single DRG attaches up to **300 VCNs** plus hybrid links in one place. |
 | **Geographic Scope** | **Same Region Only** — can only peer two VCNs located inside the exact same OCI region. | **Same Region + Cross-Region + Hybrid** — connects local VCNs, remote regions (via RPC), and on-premises/Azure (via FastConnect/VPN). |
-| **Transit Routing Support** | **No Transit Routing** — traffic cannot pass through VCN-A to reach VCN-C or an on-premises network (`non-transitive`). | **Full Transit Routing** — supports Spoke-to-Spoke routing, shared Hub NAT/Firewall transit, and VCN-to-on-premises routing. |
+| **Transit Routing Support** | **No Transit Routing (`Non-Transitive`):**<br>• `VCN-A` can **only** reach `VCN-B` (`VCN-B`'s CIDR).<br>• `VCN-A` **cannot** pass through `VCN-B` to reach `VCN-C`.<br>• `VCN-A` **cannot** use `VCN-B`'s **NAT Gateway** or **Internet Gateway** (each VCN needs its own NAT/IGW).<br>• `VCN-A` **cannot** pass through `VCN-B` to reach **On-Premises / Azure (VPN/FastConnect)** or another region. | **Full Transit Routing (`Transitive Central Hub`):**<br>• `Spoke-1` **can** pass through the DRG to reach `Spoke-2` and `Spoke-3`.<br>• `Spoke-1` **can** pass through the DRG and `Hub VCN` to share a single **NAT Gateway**, **Service Gateway**, or **Network Firewall**.<br>• `Spoke-1` **can** pass through the DRG to reach **On-Premises / Azure (VPN/FastConnect)** or a **Remote DR Region (RPC)**. |
 | **Scalability (Multiple VCNs)** | **Poor at scale (Full Mesh)** — connecting 5 VCNs requires **20 separate LPGs** (10 peering pairs) and complex route tables. | **Scales effortlessly** — connecting 5 or 50 VCNs requires just **1 central DRG** with VCN attachments. |
 | **Cost** | **Free** (no hourly or data transfer charge within the same region). | **Free for VCN-to-VCN attachments** in the same region (charges apply only for FastConnect ports or cross-region RPC data transfer). |
+
+#### How LPG Fails at Transit Routing (Non-Transitive)
+
+In OCI, a **Local Peering Gateway (LPG)** is strictly a **1-to-1 private tunnel**. It does **not** forward traffic that didn't originate inside its own VCN.
+
+* **Scenario 1:** You connect VCN-A <-> Hub-VCN and Hub-VCN <-> VCN-B
+```txt
++-------------+       LPG-1       +-------------+       LPG-2       +-------------+
+|    VCN-A    | <===============> |   Hub-VCN   | <===============> |    VCN-B    |
+| 10.1.0.0/16 |   (Works fine)    | 10.0.0.0/16 |   (Works fine)    | 10.2.0.0/16 |
++-------------+                   +-------------+                   +-------------+
+       |                                                                   ^
+       +----------------------- X  BLOCKED  X -----------------------------+
+              VCN-A CANNOT pass through Hub-VCN to reach VCN-B
+```
+###### What happens step-by-step:
+1. VCN-A sends a packet destined for VCN-B (10.2.0.10) into LPG-1.
+2. It arrives at Hub-VCN.
+3. Hub-VCN sees that the destination is not inside Hub-VCN (10.0.0.0/16).
+4. Result: The packet is dropped immediately. Because LPG is non-transitive, Hub-VCN will not hand it off to LPG-2.
+
+> The only way to fix this with LPG: Create a third direct pair of LPGs between VCN-A and VCN-B. As you add more VCNs, this becomes a messy spiderweb (full mesh).
+
+* **Scenario 2:** Shared Hub NAT / Firewall Transit with LPG (Why It Fails)
+
+You have a private `VCN-A` with **no** Internet Gateway or NAT Gateway of its own, and one centralized `Hub-VCN` that holds the Firewall / NAT Gateway / Internet Gateway, connected via an **LPG**.
+```txt
++-------------+       LPG-1       +-------------+     IGW / NAT     +------------+
+|    VCN-A    | <===============> |   Hub-VCN   | <==============> |  Internet  |
+| 10.1.0.0/16 |   (Peered only)   | 10.0.0.0/16 |   (Public Exit) |            |
+| (Private)   |        X          | (Firewall)  |                 |            |
++-------------+    BLOCKED FOR    +-------------+                 +------------+
+                   TRANSIT EXIT
+```
+###### What happens step-by-step:
+1. **Configure `VCN-A` Subnet Route Table:** Add a default route `0.0.0.0/0` pointing to `LPG-1` (the LPG inside `VCN-A`).
+2. **Send Packet from `VCN-A`:** A workload in `VCN-A` (`10.1.0.15`) tries to reach an external endpoint (`0.0.0.0/0`) and sends the packet into `LPG-1`.
+3. **Receive at `Hub-VCN`:** The packet arrives at `Hub-VCN`'s paired LPG (`LPG-1` peer).
+4. **Check `Hub-VCN` Route Table:** `Hub-VCN` has a route for `0.0.0.0/0` pointing to its Firewall / NAT Gateway / Internet Gateway.
+5. **Enforce LPG Non-Transitive Rule:** OCI's LPG data plane **does not** forward transit traffic from a peered VCN (`10.1.0.0/16`) into `Hub-VCN`'s shared egress gateways (NAT Gateway, Internet Gateway, or another LPG).
+6. **Outcome:** The packet is dropped / egress fails. Even if route tables look configured, LPG only supports direct VCN-to-VCN traffic between the two peered VCNs.
+
+
+#### How DRG v2 Solves It (Full Transit Routing)
+
+A **DRG v2** acts like a real **virtual router**. Every VCN, on-premises network, or remote region plugs into it like spokes on a wheel.
+
+* **Scenario:** You attach VCN-A, VCN-B, Hub-VCN, and On-Prem to one DRG
+```tzt
+                     +-------------+
+                     |    VCN-A    |
+                     | 10.1.0.0/16 |
+                     +------+------+
+                            | (VCN Attachment)
+                            v
++-------------+      +-------------+      +-------------+
+|   On-Prem   | <--> |             | <--> |    VCN-B    |
+| (VPN / FC)  |      |   DRG v2    |      | 10.2.0.0/16 |
++-------------+      | (Hub Router)|      +-------------+
+                     +------+------+
+                            ^
+                            | (VCN Attachment)
+                     +------+------+
+                     |   Hub-VCN   |
+                     | (Firewall/  |
+                     |   NAT GW)   |
+                     +-------------+
+```
+What happens step-by-step:
+1. VCN-A sends a packet destined for VCN-B (10.2.0.10) to the DRG.
+2. The DRG checks its DRG Route Table.
+3. It sees that 10.2.0.0/16 lives on the VCN-B attachment and forwards it right through.
+4. Result: Success. Traffic flows seamlessly between them.
+
 
 ### 2. When to Choose Local VCN Peering (LPG) vs. DRG
 
