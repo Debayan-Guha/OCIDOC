@@ -351,6 +351,37 @@
 
 
 
+## 10. What Certificate Format Do You Upload for OCI Load Balancer HTTPS Listeners, and Which Files (PEM, CRT/CER, Private Key, CA Chain) Are Required?
+
+### Supported Certificate Format (PEM Only)
+* **Required Format:** OCI Load Balancer **only accepts Base64-encoded X.509 PEM format** (typically saved with `.pem`, `.crt`, or `.cer` extensions, starting with `-----BEGIN CERTIFICATE-----` and `-----BEGIN PRIVATE KEY-----` / `-----BEGIN RSA PRIVATE KEY-----`).
+
+
+
+
+
+## 11. How Does Attaching and Mounting a Boot Volume Differ From a Block Volume — at Initial Instance Launch vs. During Recovery or Reattachment?
+
+### Simple Core Rule (Easy to Remember)
+* **Boot Volume = Pre-Formatted OS Disk (Automatic):** Comes pre-built with the OS image—OCI automatically attaches and mounts it as `/` with **no manual Linux formatting or mounting commands needed** (unless you temporarily attach it as a secondary disk to a Helper VM during recovery).
+* **Block Volume = Raw Data Disk (Manual Linux OS Steps Required):** Comes unformatted from OCI—you **must run Linux OS commands** to format (if brand new), mount, and add it to `/etc/fstab`.
+
+### 1. At Initial Instance Launch (Creating a New VM)
+* **Boot Volume:**
+  * OCI automatically creates, attaches, and mounts it as the root OS filesystem (`/`). Zero manual Linux commands required.
+* **Block Volume:**
+  * After attaching it in OCI (if **iSCSI**, run `iscsiadm` commands; if **Paravirtualized**, it appears automatically as `/dev/sdb`), you must run manual Linux OS commands:
+    1. **Format** the brand-new disk (`sudo mkfs.xfs /dev/sdb`).
+    2. **Create folder & mount** (`sudo mkdir /data && sudo mount /dev/sdb /data`).
+    3. **Persist in `/etc/fstab`** using UUID and `_netdev` so it stays mounted after reboot.
+
+### 2. During Recovery or Reattachment
+* **Boot Volume:**
+  * **To Detach:** You must **Stop** the VM first (cannot detach while running).
+  * **During Recovery on a Helper VM:** When attached as a secondary disk to a working Helper VM (to fix a lost SSH key or broken file), it behaves like a Block Volume—you **manually mount** its partition (`sudo mount /dev/sdb3 /mnt`) without formatting, edit the file, unmount, and reattach it back as the original VM's primary **Boot Volume** (where it auto-mounts as `/` again on boot).
+* **Block Volume:**
+  * **To Detach:** Can be unmounted (`sudo umount /data`) and detached **online** while the VM stays running.
+  * **On Reattachment to Another VM:** Because it already contains data, **never format it (`mkfs`)**—simply attach it and run manual Linux OS **mount commands** (`sudo mount /dev/sdb /data` + `/etc/fstab`).
 
 
 
