@@ -310,17 +310,19 @@ What happens step-by-step:
   1. **`SYN`:** Your browser sends a Synchronize packet to the server.
   2. **`SYN-ACK`:** The server acknowledges and sends its own Synchronize packet back.
   3. **`ACK`:** Your browser acknowledges—the TCP connection is now open.
+  4. **Ongoing delivery receipts:** After the connection is successfully established through the 3-way handshake, whenever data is sent from either side—whether a request or a response—the receiver sends back `ACK`s to confirm those chunks arrived in order, and if any chunk goes missing, the sender knows to resend it.
 
 ### Step 3: TLS / SSL Handshake (Encrypting the Connection for HTTPS)
-* Because `amazon.com` uses **HTTPS**, your browser and the server perform a **TLS Handshake** before any page data is sent:
-  1. The server sends its **SSL/TLS Digital Certificate** (containing its public key).
-  2. Your browser verifies the certificate with a trusted **Certificate Authority (CA)**.
-  3. Both sides agree on a shared **symmetric session key** so all traffic is encrypted end-to-end.
-
+* A **TLS Handshake** is the setup conversation between your browser and the server before any page data is sent—negotiating encryption parameters, authenticating the server, and establishing a shared session key.
+* Because `amazon.com` uses **HTTPS**, your browser and the server perform a **TLS Handshake**(which exchanges the server's certificate, and key-exchange parameters) before any page data is sent:
+  1. The server sends its **SSL/TLS Digital Certificate** (which contains the **domain name**, **issuer details**, **validity dates**, and the **public key**).
+  2. Your browser verifies the certificate locally against the pre-installed trusted **Certificate Authority (CA)** root store already present in your **OS or browser** (no live call to the CA during the handshake).
+  3. After confirming the asymmetric certificate check, both sides derive the same **symmetric session key** during the handshake (via key exchange), and all traffic is sent encrypted with that symmetric key.
+  
 ### Step 4: HTTP Request Sent to Load Balancer & Backend Servers
 * Your browser sends an encrypted **HTTP `GET /` request** over the secure connection.
 * On Amazon's cloud infrastructure:
-  * ** Akamai WAF & DDoS Protection** inspect the request for malicious traffic.
+  * **Akamai WAF & DDoS Protection** inspect the request for malicious traffic.
   * A **Load Balancer** routes the request to a healthy **Web / Application Server** (which fetches product/cart data from backend microservices and databases).
 
 ### Step 5: HTTP Response & Browser Rendering
