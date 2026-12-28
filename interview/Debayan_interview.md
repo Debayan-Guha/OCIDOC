@@ -4,11 +4,10 @@
 1. **Compartment Isolation:** Structure the tenancy into isolated **Compartments** (`Shared-Network`, `Prod`, `Dev`, `Security`) so environments and blast radii stay strictly separated.
 2. **Principle of Least Privilege (RBAC):** Never use root Tenancy Admin credentials for daily work. Group users into **IAM Groups** and grant granular **IAM Policies** (`inspect`, `read`, `use`, `manage`) scoped strictly to specific compartments.
 3. **Mandatory MFA & SSO Federation:** Enforce **Multi-Factor Authentication (MFA)** for all IAM users and integrate with corporate Identity Providers (IDCS / IAM Identity Domains) for centralized onboarding/offboarding.
-4. **No Hardcoded Secrets (Dynamic Groups & Instance Principals):** Use **Dynamic Groups** with matching rules so Compute instances and scripts authenticate to Object Storage or Vault automatically without storing API keys on disk.
 
-### Layer 2: Network Security
-1. **Private-by-Default Architecture (Hub-and-Spoke / 3-Tier):** Keep backend application VMs and databases strictly inside **Private Subnets** with zero public IPs; allow outbound updates only via **NAT Gateway** and private OCI service access via **Service Gateway**.
-2. **Controlled Administrative Entry:** Block direct internet SSH (`0.0.0.0/0` on Port `22`). Route all admin access through **OCI Bastion Service** or a hardened **Jump Server** inside a central Hub VCN.
+### Layer 2: Network 
+1. **Private-by-Default Architecture (Hub-and-Spoke / 3-Tier):** Keep backend application VMs and databases inside **Private Subnets** with no public IPs, send outbound OS or package updates through a **NAT Gateway**, and reach OCI services privately through a **Service Gateway**.
+2. **Safe Admin Access:** Block direct internet SSH (`0.0.0.0/0` on Port `22`). Route all admin access through **OCI Bastion Service** or a hardened **Jump Server** inside a central Hub VCN.
 3. **Fine-Grained Micro-Segmentation (NSGs & Security Lists):** Use **Network Security Groups (NSGs)** at the VNIC level (referencing source NSGs rather than broad CIDRs) alongside baseline **Security Lists** to enforce strict port-level ingress/egress rules.
 4. **Edge Protection (WAF & DDoS):** Place **OCI Web Application Firewall (WAF)** and **DDoS Protection** in front of public Load Balancers to block OWASP Top 10 attacks and malicious traffic before it reaches backend VMs.
 
@@ -17,7 +16,7 @@
 1. **Encryption at Rest with Customer-Managed Keys (CMKs):** Encrypt all Block Volumes, Boot Volumes, Object Storage buckets, and Databases using **OCI Vault** with **Customer-Managed Keys (CMKs)** and enforce automated key rotation.
 2. **Encryption in Transit:** Enforce **TLS 1.2/1.3 (HTTPS)** on Load Balancers and applications, and use **IPsec VPN** or **MACsec** when transmitting sensitive data over hybrid links.
 3. **Private Object Storage & Pre-Authenticated Requests (PAR):** Keep all Object Storage buckets **Private** by default and use time-bound, read-only **PAR URLs** for temporary external file sharing.
-4. **Immutable Backups & Cross-Region DR:** Protect data against accidental deletion or ransomware using automated **Backup Policies**, **Object Storage Retention Rules (WORM)**, and **Cross-Region Replication**.
+4. **Immutable Backups & Cross-Region DR:** Protect data against accidental deletion using automated **Backup Policies**, **Object Storage Retention Rules (WORM)**, and **Cross-Region Replication**.
 
 ### Layer 4: Compute & Database Hardening
 1. **Hardened Custom Images & OS Patching:** Provision VMs from CIS-hardened **Custom Images**, keep host firewalls (`firewalld`) active, and automate security patches using **OCI OS Management Hub**.
