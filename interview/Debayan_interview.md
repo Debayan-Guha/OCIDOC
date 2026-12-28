@@ -6,7 +6,7 @@
 3. **Mandatory MFA & SSO Federation:** Enforce **Multi-Factor Authentication (MFA)** for all IAM users and integrate with corporate Identity Providers (IDCS / IAM Identity Domains) for centralized onboarding/offboarding.
 4. **No Hardcoded Secrets (Dynamic Groups & Instance Principals):** Use **Dynamic Groups** with matching rules so Compute instances and scripts authenticate to Object Storage or Vault automatically without storing API keys on disk.
 
-### Layer 2: Network Security & Perimeter Isolation
+### Layer 2: Network Security
 1. **Private-by-Default Architecture (Hub-and-Spoke / 3-Tier):** Keep backend application VMs and databases strictly inside **Private Subnets** with zero public IPs; allow outbound updates only via **NAT Gateway** and private OCI service access via **Service Gateway**.
 2. **Controlled Administrative Entry:** Block direct internet SSH (`0.0.0.0/0` on Port `22`). Route all admin access through **OCI Bastion Service** or a hardened **Jump Server** inside a central Hub VCN.
 3. **Fine-Grained Micro-Segmentation (NSGs & Security Lists):** Use **Network Security Groups (NSGs)** at the VNIC level (referencing source NSGs rather than broad CIDRs) alongside baseline **Security Lists** to enforce strict port-level ingress/egress rules.
